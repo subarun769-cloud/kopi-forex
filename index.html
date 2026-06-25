@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Asset Trading Simulator dengan Sistem WD & Deposit</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #131722;
+            color: #ffffff;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* SCREEN 1: HALAMAN LOGIN & DAFTAR */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #0c0f16;
+        }
+
+        .auth-card {
+            background-color: #1c2030;
+            padding: 30px;
+            border-radius: 8px;
+            border: 1px solid #2a2e39;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .auth-card h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: #2962ff;
+        }
+
+        .auth-card .input-group {
+            margin-bottom: 15px;
+        }
+
+        .auth-card label {
+            display: block;
+            font-size: 12px;
+            color: #787b86;
+            margin-bottom: 5px;
+        }
+
+        .auth-card input {
+            width: 100%;
+            background-color: #2a2e39;
+            border: 1px solid #434651;
+            color: white;
+            padding: 10px;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .auth-card button {
+            width: 100%;
+            padding: 12px;
+            background-color: #2962ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .auth-card button:hover { background-color: #1e52d7; }
+
+        .auth-toggle-text {
+            text-align: center;
+            font-size: 13px;
+            color: #787b86;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+        .auth-toggle-text span { color: #2962ff; font-weight: bold; }
+
+        /* SCREEN 2: GAME DASHBOARD */
+        .app-container {
+            display: none; 
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background-color: #1c2030;
+            padding: 15px 20px;
+            border-bottom: 1px solid #2a2e39;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 18px;
+            color: #2962ff;
+        }
+
+        .user-info-box {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .role-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .role-player { background-color: #26a69a; color: white; }
+        .role-bandar { background-color: #6200ea; color: white; }
+
+        .balance-box {
+            background-color: #2a2e39;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        .balance-box span { color: #26a69a; }
+
+        .btn-logout {
+            background-color: #ef5350;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: row;
+            padding: 15px;
+            gap: 15px;
+            flex: 1;
+            height: calc(100vh - 70px);
+        }
+
+        .chart-section {
+            flex: 3;
+            height: 100%;
+            background-color: #1c2030;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #2a2e39;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .asset-selector-nav button {
+            background-color: #2a2e39;
+            color: white;
+            border: 1px solid #434651;
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .asset-selector-nav button.active {
+            background-color: #2962ff;
+            border-color: #2962ff;
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .sidebar-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .trade-card, .positions-card, .admin-card, .deposit-card, .withdraw-card, .noti-card {
+            background-color: #1c2030;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #2a2e39;
+        }
+
+        .trade-card {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .positions-card {
+            min-height: 120px;
+        }
+
+        /* CARD WARNA KHUSUS */
+        .admin-card { background-color: #1e1b29; border: 1px solid #6200ea; display: none; }
+        .admin-card h3 { color: #b388ff; }
+
+        .deposit-card { background-color: #11221a; border: 1px solid #00c853; display: none; flex-direction: column; gap: 10px; }
+        .deposit-card h3 { color: #00c853; }
+
+        .noti-card { background-color: #2b1b1b; border: 1px solid #ef5350; display: none; flex-direction: column; gap: 10px; }
+        .noti-card h3 { color: #ff8a80; }
+
+        .withdraw-card { background-color: #1b2430; border: 1px solid #2962ff; display: flex; flex-direction: column; gap: 10px; }
+        .withdraw-card h3 { color: #82b1ff; }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-buy { background-color: #26a69a; }
+        .btn-sell { background-color: #ef5350; }
+        .btn-pump { background-color: #6200ea; }
+        .btn-dump { background-color: #c51162; }
+        .btn-deposit { background-color: #00c853; }
+        .btn-withdraw { background-color: #2962ff; }
+        .btn-withdraw:hover { background-color: #1e52d7; }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .input-group label {
+            font-size: 12px;
+            color: #787b86;
+        }
+        .input-group input, .input-group select {
+            background-color: #2a2e39;
+            border: 1px solid #434651;
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .position-item, .noti-item {
+            background-color: #2a2e39;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .noti-item {
+            background-color: #3d2525;
+            border: 1px solid #5e3535;
+        }
+
+        .pos-pnl { font-weight: bold; }
+        .pnl-green { color: #26a69a; }
+        .pnl-red { color: #ef5350; }
+
+        .btn-close {
+            background-color: #434651;
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .btn-done {
+            background-color: #ef5350;
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen" class="auth-container">
+        <div id="login-form-box" class="auth-card">
+            <h2>Masuk Akun</h2>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="login-username" placeholder="Masukkan username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="login-password" placeholder="Masukkan password">
+            </div>
+            <button onclick="handleLogin()">MASUK</button>
+            <p class="auth-toggle-text" onclick="toggleAuthForm(false)">Belum punya akun? <span>Daftar Sekarang</span></p>
+        </div>
+
+        <div id="register-form-box" class="auth-card" style="display: none;">
+            <h2>Daftar Akun Baru</h2>
+            <div class="input-group">
+                <label>Username Baru</label>
+                <input type="text" id="reg-username" placeholder="Buat username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="reg-password" placeholder="Buat password">
+            </div>
+            <button onclick="handleRegister()">DAFTAR</button>
+            <p class="auth-toggle-text" onclick="toggleAuthForm(true)">Sudah punya akun? <span>Masuk</span></p>
+        </div>
+    </div>
+
+
+    <div id="app-screen" class="app-container">
+        <header>
+            <div class="user-info-box">
+                <h1>TRADING SYSTEM</h1>
+                <span id="user-display-name" style="font-weight: bold; color: #2962ff;">User</span>
+                <span id="user-display-role" class="role-badge role-player">Pemain</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="balance-box">Saldo Anda: <span id="balance-display">Rp 0</span></div>
+                <button class="btn-logout" onclick="handleLogout()">Keluar</button>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <div class="chart-section">
+                <div class="chart-header">
+                    <h3>Grafik Pergerakan Harga</h3>
+                    <div class="asset-selector-nav">
+                        <button id="nav-KOIN1" class="active" onclick="switchChartDisplay('KOIN1')">KOIN-SAYA (<span id="price-nav-KOIN1">Rp 10.000</span>)</button>
+                        <button id="nav-KOIN2" onclick="switchChartDisplay('KOIN2')">KOPI-COIN (<span id="price-nav-KOIN2">Rp 5.000</span>)</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="customChart"></canvas>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="trade-card">
+                    <h3>Eksekusi Pasar</h3>
+                    <div class="input-group">
+                        <label>Pilih Koin</label>
+                        <select id="asset-trade-select">
+                            <option value="KOIN1">KOIN-SAYA</option>
+                            <option value="KOIN2">KOPI-COIN</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Jumlah Koin yang Dibeli/Jual</label>
+                        <input type="number" id="volume-input" value="10" min="1">
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-buy" onclick="openPosition('BUY')">BUY</button>
+                        <button class="btn btn-sell" onclick="openPosition('SELL')">SELL</button>
+                    </div>
+                </div>
+
+                <div class="positions-card">
+                    <h3>Posisi Terbuka</h3>
+                    <div id="positions-list"></div>
+                </div>
+
+                <div id="withdraw-panel-box" class="withdraw-card">
+                    <h3>Panel Withdraw Saldo 💸</h3>
+                    <div class="input-group">
+                        <label>Jumlah Penarikan (Rp)</label>
+                        <input type="number" id="wd-amount" value="100000" min="10000">
+                    </div>
+                    <button class="btn btn-withdraw" onclick="submitWithdraw()">AJUKAN PENARIKAN</button>
+                </div>
+
+                <div id="noti-panel-box" class="noti-card">
+                    <h3>Pemberitahuan Withdraw Player 🔔</h3>
+                    <div id="noti-list"></div>
+                </div>
+
+                <div id="deposit-panel-box" class="deposit-card">
+                    <h3>Panel Deposit (Khusus Bandar) 💰</h3>
+                    <div class="input-group">
+                        <label>Username Player</label>
+                        <input type="text" id="dep-target-user" placeholder="Nama player">
+                    </div>
+                    <div class="input-group">
+                        <label>Jumlah Deposit (Rp)</label>
+                        <input type="number" id="dep-amount" value="5000000" min="1000">
+                    </div>
+                    <button class="btn btn-deposit" onclick="submitDeposit()">KIRIM SALDO</button>
+                </div>
+
+                <div id="admin-panel-box" class="admin-card">
+                    <h3>Panel Bandar (Admin) 🕹️</h3>
+                    <div class="input-group" style="margin-bottom: 10px;">
+                        <label>Pilih Koin yang Mau Dimanipulasi</label>
+                        <select id="asset-admin-select">
+                            <option value="KOIN1">KOIN-SAYA</option>
+                            <option value="KOIN2">KOPI-COIN</option>
+                        </select>
+                    </div>
+                    <label style="font-size: 12px; color: #787b86;">Setir Arah Grafik:</label>
+                    <div class="btn-group">
+                        <button class="btn btn-pump" onclick="setTrend('UP')">PAKSA NAIK ↑</button>
+                        <button class="btn btn-dump" onclick="setTrend('DOWN')">PAKSA TURUN ↓</button>
+                    </div>
+                    <button class="btn" style="background-color: #434651; margin-top: 10px; padding: 6px; font-size: 12px;" onclick="setTrend('NORMAL')">Kembalikan Normal</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database Pengguna awal & Antrean Riwayat Withdraw
+        if (!localStorage.getItem('usersDB')) {
+            let defaultUsers = [
+                { username: "bandar", password: "rahasia", role: "bandar", balance: 1000000000 }
+            ];
+            localStorage.setItem('usersDB', JSON.stringify(defaultUsers));
+        }
+        if (!localStorage.getItem('withdrawQueue')) {
+            localStorage.setItem('withdrawQueue', JSON.stringify([]));
+        }
+
+        let currentUser = null;
+        let positions = [];
+        let timeLabels = ["1", "2", "3", "4", "5"];
+        let timeCounter = 5;
+
+        let assets = {
+            KOIN1: { name: "KOIN-SAYA", currentPrice: 10000, trend: "NORMAL", history: [10000, 10010, 9980, 10020, 10000] },
+            KOIN2: { name: "KOPI-COIN", currentPrice: 5000, trend: "NORMAL", history: [5000, 4980, 5020, 5010, 5000] }
+        };
+        let activeChartAsset = "KOIN1";
+
+        function formatRupiah(angka) {
+            return "Rp " + Math.round(angka).toLocaleString('id-ID');
+        }
+
+        function toggleAuthForm(showLogin) {
+            document.getElementById('login-form-box').style.display = showLogin ? 'block' : 'none';
+            document.getElementById('register-form-box').style.display = showLogin ? 'none' : 'block';
+        }
+
+        function handleRegister() {
+            let u = document.getElementById('reg-username').value.trim().toLowerCase();
+            let p = document.getElementById('reg-password').value.trim();
+
+            if(!u || !p) { alert("Username dan Password tidak boleh kosong!"); return; }
+
+            let db = JSON.parse(localStorage.getItem('usersDB'));
+            if(db.find(user => user.username === u)) { alert("Username sudah terpakai!"); return; }
+
+            db.push({ username: u, password: p, role: 'pemain', balance: 0 });
+            localStorage.setItem('usersDB', JSON.stringify(db));
+            alert("Pendaftaran Berhasil! Silakan Masuk.");
+            toggleAuthForm(true);
+        }
+
+        function handleLogin() {
+            let u = document.getElementById('login-username').value.trim().toLowerCase();
+            let p = document.getElementById('login-password').value.trim();
+
+            let db = JSON.parse(localStorage.getItem('usersDB'));
+            let userMatch = db.find(user => user.username === u && user.password === p);
+
+            if(!userMatch) { alert("Username atau Password salah!"); return; }
+
+            currentUser = userMatch;
+            launchApp();
+        }
+
+        function launchApp() {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('app-screen').style.display = 'flex';
+            document.getElementById('user-display-name').innerText = currentUser.username.toUpperCase();
+            
+            let badge = document.getElementById('user-display-role');
+            badge.innerText = currentUser.role;
+
+            if(currentUser.role === 'bandar') {
+                badge.className = "role-badge role-bandar";
+                document.getElementById('admin-panel-box').style.display = 'block'; 
+                document.getElementById('deposit-panel-box').style.display = 'flex'; 
+                document.getElementById('noti-panel-box').style.display = 'flex'; // Bandar melihat notifikasi WD
+                document.getElementById('withdraw-panel-box').style.display = 'none'; // Bandar tidak punya panel WD
+            } else {
+                badge.className = "role-badge role-player";
+                document.getElementById('admin-panel-box').style.display = 'none'; 
+                document.getElementById('deposit-panel-box').style.display = 'none'; 
+                document.getElementById('noti-panel-box').style.display = 'none'; // Player tidak melihat notifikasi WD
+                document.getElementById('withdraw-panel-box').style.display = 'flex'; // Player melihat panel WD
+            }
+            
+            positions = [];
+            syncUserBalanceFromDB();
+            updateUI();
+            updateNotiList();
+        }
+
+        function syncUserBalanceFromDB() {
+            let db = JSON.parse(localStorage.getItem('usersDB'));
+            let findMe = db.find(user => user.username === currentUser.username);
+            if(findMe) {
+                currentUser.balance = findMe.balance;
+            }
+        }
+
+        function saveUserBalanceToDB(targetUsername, newBalance) {
+            let db = JSON.parse(localStorage.getItem('usersDB'));
+            let index = db.findIndex(user => user.username === targetUsername);
+            if (index !== -1) {
+                db[index].balance = newBalance;
+                localStorage.setItem('usersDB', JSON.stringify(db));
+            }
+        }
+
+        // FUNGSI UTAMA: PLAYER MELAKUKAN WITHDRAW
+        function submitWithdraw() {
+            syncUserBalanceFromDB();
+            let amount = parseFloat(document.getElementById('wd-amount').value);
+
+            if (isNaN(amount) || amount <= 0) {
+                alert("Masukkan nominal withdraw yang valid!");
+                return;
+            }
+            if (amount > currentUser.balance) {
+                alert("Gagal: Saldo Anda tidak mencukupi untuk melakukan withdraw sebesar ini!");
+                return;
+            }
+
+            // 1. Kurangi Saldo Player Terlebih Dahulu
+            let newBalance = currentUser.balance - amount;
+            saveUserBalanceToDB(currentUser.username, newBalance);
+
+            // 2. Kirim Notifikasi ke Antrean Bandar
+            let queue = JSON.parse(localStorage.getItem('withdrawQueue'));
+            queue.push({
+                id: Date.now(),
+                username: currentUser.username,
+                amount: amount,
+                time: new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})
+            });
+            localStorage.setItem('withdrawQueue', JSON.stringify(queue));
+
+            alert(`Withdraw Berhasil Diajukan! Saldo Anda berkurang ${formatRupiah(amount)}. Silakan tunggu bandar memprosesnya.`);
+            syncUserBalanceFromDB();
+            updateUI();
+        }
+
+        // FUNGSI UTAMA: BANDAR MENGHAPUS NOTIFIKASI WD YANG SELESAI
+        function clearNotification(id) {
+            let queue = JSON.parse(localStorage.getItem('withdrawQueue'));
+            let filtered = queue.filter(item => item.id !== id);
+            localStorage.setItem('withdrawQueue', JSON.stringify(filtered));
+            updateNotiList();
+        }
+
+        // Memperbarui UI Daftar Notifikasi Withdraw di Sisi Bandar
+        function updateNotiList() {
+            if (!currentUser || currentUser.role !== 'bandar') return;
+
+            const notiContainer = document.getElementById('noti-list');
+            notiContainer.innerHTML = '';
+            let queue = JSON.parse(localStorage.getItem('withdrawQueue'));
+
+            if (queue.length === 0) {
+                notiContainer.innerHTML = '<p style="color:#787b86; font-size:12px; text-align:center;">Belum ada pengajuan withdraw.</p>';
+                return;
+            }
+
+            queue.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'noti-item';
+                div.innerHTML = `
+                    <div style="flex:1;">
+                        <p>👤 <strong>${item.username.toUpperCase()}</strong></p>
+                        <p style="color:#ff8a80; font-weight:bold; font-size:14px; margin-top:2px;">${formatRupiah(item.amount)}</p>
+                        <p style="color:#787b86; font-size:10px; margin-top:2px;">Pukul: ${item.time}</p>
+                    </div>
+                    <button class="btn-done" onclick="clearNotification(${item.id})">Tandai Selesai</button>
+                `;
+                notiContainer.appendChild(div);
+            });
+        }
+
+        function submitDeposit() {
+            if (currentUser.role !== 'bandar') return;
+
+            let targetUser = document.getElementById('dep-target-user').value.trim().toLowerCase();
+            let amount = parseFloat(document.getElementById('dep-amount').value);
+
+            if (!targetUser || isNaN(amount) || amount <= 0) {
+                alert("Masukkan username player dan jumlah deposit yang valid!");
+                return;
+            }
+
+            let db = JSON.parse(localStorage.getItem('usersDB'));
+            let playerIndex = db.findIndex(user => user.username === targetUser && user.role === 'pemain');
+
+            if (playerIndex === -1) {
+                alert("Gagal: Username Player tidak ditemukan!");
+                return;
+            }
+
+            db[playerIndex].balance += amount;
+            localStorage.setItem('usersDB', JSON.stringify(db));
+
+            alert(`Sukses! Berhasil menambahkan deposit ${formatRupiah(amount)} ke akun "${targetUser}"`);
+            document.getElementById('dep-target-user').value = '';
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            document.getElementById('app-screen').style.display = 'none';
+            document.getElementById('auth-screen').style.display = 'flex';
+        }
+
+        // ================= PLUG IN CHART.JS =================
+        const ctx = document.getElementById('customChart').getContext('2d');
+        const customChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [{
+                    label: 'Harga Koin',
+                    data: assets[activeChartAsset].history,
+                    borderColor: '#2962ff',
+                    backgroundColor: 'rgba(41, 98, 255, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { color: '#2a2e39' }, ticks: { color: '#787b86' } },
+                    y: { grid: { color: '#2a2e39' }, ticks: { color: '#787b86' } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        function switchChartDisplay(assetKey) {
+            activeChartAsset = assetKey;
+            document.getElementById('nav-KOIN1').classList.remove('active');
+            document.getElementById('nav-KOIN2').classList.remove('active');
+            document.getElementById('nav-' + assetKey).classList.add('active');
+            
+            customChart.data.datasets[0].data = assets[assetKey].history;
+            customChart.data.datasets[0].borderColor = assetKey === "KOIN1" ? "#2962ff" : "#ff9800";
+            customChart.data.datasets[0].backgroundColor = assetKey === "KOIN1" ? "rgba(41, 98, 255, 0.1)" : "rgba(255, 152, 0, 0.1)";
+            customChart.update();
+        }
+
+        function setTrend(trend) {
+            if(!currentUser || currentUser.role !== 'bandar') return;
+            const selectedAdminAsset = document.getElementById('asset-admin-select').value;
+            assets[selectedAdminAsset].trend = trend;
+            alert(`Tren untuk ${assets[selectedAdminAsset].name} berhasil diubah ke: ${trend}`);
+        }
+
+        // LOOP REALTIME UTAMA DETIKAN SIMULATOR
+        setInterval(() => {
+            timeCounter++;
+            timeLabels.push(timeCounter.toString());
+            if (timeLabels.length > 20) timeLabels.shift();
+
+            for (let key in assets) {
+                let coin = assets[key];
+                let priceChange = 0;
+
+                if (coin.trend === "NORMAL") {
+                    priceChange = (Math.random() - 0.5) * (coin.currentPrice * 0.03); 
+                } else if (coin.trend === "UP") {
+                    priceChange = (Math.random() * 0.04) * coin.currentPrice; 
+                } else if (coin.trend === "DOWN") {
+                    priceChange = -(Math.random() * 0.04) * coin.currentPrice; 
+                }
+
+                coin.currentPrice += priceChange;
+                if (coin.currentPrice < 10) coin.currentPrice = 10;
+
+                coin.history.push(coin.currentPrice);
+                if (coin.history.length > 20) coin.history.shift();
+
+                document.getElementById('price-nav-' + key).innerText = formatRupiah(coin.currentPrice);
+            }
+
+            customChart.update();
+
+            positions.forEach(pos => {
+                let livePrice = assets[pos.assetKey].currentPrice;
+                if (pos.type === "BUY") {
+                    pos.pnl = (livePrice - pos.entryPrice) * pos.volume;
+                } else {
+                    pos.pnl = (pos.entryPrice - livePrice) * pos.volume;
+                }
+            });
+
+            if(currentUser) {
+                syncUserBalanceFromDB(); 
+                updateUI();
+                if (currentUser.role === 'bandar') {
+                    updateNotiList(); // Bandar selalu memantau ajuan WD baru secara realtime
+                }
+            }
+        }, 2000);
+
+        function openPosition(type) {
+            const assetKey = document.getElementById('asset-trade-select').value;
+            const volume = parseFloat(document.getElementById('volume-input').value);
+            const coinPrice = assets[assetKey].currentPrice;
+
+            if (isNaN(volume) || volume <= 0) return;
+
+            syncUserBalanceFromDB();
+            if (type === "BUY" && (coinPrice * volume) > currentUser.balance) {
+                alert("Saldo tidak cukup!");
+                return;
+            }
+
+            positions.push({
+                id: Date.now(),
+                assetKey: assetKey,
+                assetName: assets[assetKey].name,
+                type: type,
+                volume: volume,
+                entryPrice: coinPrice,
+                pnl: 0
+            });
+            updateUI();
+        }
+
+        function closePosition(id) {
+            const index = positions.findIndex(pos => pos.id === id);
+            if (index !== -1) {
+                syncUserBalanceFromDB();
+                let finalBalance = currentUser.balance + positions[index].pnl;
+                saveUserBalanceToDB(currentUser.username, finalBalance);
+                positions.splice(index, 1);
+                syncUserBalanceFromDB();
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('balance-display').innerText = formatRupiah(currentUser.balance);
+            const listContainer = document.getElementById('positions-list');
+            listContainer.innerHTML = '';
+
+            if (positions.length === 0) {
+                listContainer.innerHTML = '<p style="color:#787b86; font-size:12px; text-align:center; margin-top:15px;">Tidak ada posisi aktif.</p>';
+                return;
+            }
+
+            positions.forEach(pos => {
+                const pnlClass = pos.pnl >= 0 ? 'pnl-green' : 'pnl-red';
+                const pnlSign = pos.pnl >= 0 ? '+' : '';
+
+                const item = document.createElement('div');
+                item.className = 'position-item';
+                item.innerHTML = `
+                    <div class="pos-info">
+                        <p><strong>${pos.assetName}</strong> <span class="${pos.type === 'BUY' ? 'pnl-green' : 'pnl-red'}">${pos.type}</span></p>
+                        <p style="color:#787b86; font-size:11px;">Vol: ${pos.volume} | Entry: ${formatRupiah(pos.entryPrice)}</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <p class="pos-pnl ${pnlClass}">${pnlSign}${formatRupiah(pos.pnl)}</p>
+                        <button class="btn-close" onclick="closePosition(${pos.id})">Close</button>
+                    </div>
+                `;
+                listContainer.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
